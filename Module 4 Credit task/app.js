@@ -4,6 +4,7 @@ const dotenv = require('dotenv');
 const cors = require('cors');
 const morgan = require('morgan');
 const routes = require('./Routes');
+const os = require('os');
 
 dotenv.config();
 
@@ -18,8 +19,8 @@ mongoose.connect(MONGO_URI, {})
   .catch(err => {
     console.error('MongoDB connection error:', err.message);
     process.exit(1);
-  });
-
+});
+app.set('trust proxy', true);
 // Routes
 app.use('/', routes);
 
@@ -30,6 +31,11 @@ app.use((err, _req, res, _next) => {
   const msg = err.message || 'Internal server error';
   if (status >= 500) console.error(err);
   res.status(status).json({ error: msg });
+});
+
+app.use((req, res, next) => {
+  res.setHeader('X-Instance', os.hostname()); // shows which EC2 handled it
+  next();
 });
 
 const PORT = process.env.PORT || 3000;
